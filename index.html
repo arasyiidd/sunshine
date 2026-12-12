@@ -32,6 +32,36 @@
 </head>
 <body>
   <div class="app-shell">
+    <!-- Login Gate Screen -->
+    <div id="loginScreen" class="hidden absolute inset-0 z-30 bg-[#FDFBF7] flex flex-col justify-center px-6 overflow-y-auto">
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 mx-auto rounded-3xl bg-[#FBF0EC] border border-[#EFE7DF] flex items-center justify-center mb-3 shadow-sm">
+          <i data-lucide="sun" class="w-8 h-8 text-[#D96B52]"></i>
+        </div>
+        <h1 class="font-serif-display text-3xl font-bold text-[#2D2A26]">Sunshine</h1>
+        <p class="text-xs text-[#7D746D] mt-1">Masuk dengan Kode Ruang &amp; PIN yang sama di kedua HP</p>
+      </div>
+      <form id="loginForm" class="bg-white rounded-3xl p-5 border border-[#EFE7DF] shadow-sm space-y-3">
+        <div>
+          <label class="block text-[11px] font-semibold text-[#5A524C] mb-1">Nama Panggilanmu *</label>
+          <input name="myName" required placeholder="Contoh: Kamu / Nama Panggilan" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF6F1] border border-[#E5D9CE] text-xs focus:outline-none focus:border-[#D96B52]" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-[#5A524C] mb-1">Kode Ruang Pasangan *</label>
+          <input name="roomCode" required value="SUN842" placeholder="Contoh: SUN842" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF6F1] border border-[#E5D9CE] text-xs uppercase font-bold tracking-wider focus:outline-none focus:border-[#D96B52]" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-[#5A524C] mb-1">PIN Rahasia Berdua (4–6 angka) *</label>
+          <input name="pin" type="password" inputmode="numeric" required placeholder="Contoh: 1212" class="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF6F1] border border-[#E5D9CE] text-xs tracking-widest focus:outline-none focus:border-[#D96B52]" />
+        </div>
+        <button type="submit" class="pressable w-full py-3 rounded-xl bg-[#D96B52] text-white text-xs font-semibold shadow-md shadow-[#D96B52]/25 mt-1">
+          Masuk ke Ruang Pasangan
+        </button>
+      </form>
+      <p class="text-[11px] text-[#8C827A] text-center mt-4">Gunakan Kode Ruang &amp; PIN yang sama persis di HP kamu dan iPhone pasangan agar otomatis sinkron.</p>
+    </div>
+
+    <!-- Main App Header -->
     <header class="safe-top shrink-0 px-5 pb-2.5 bg-[#FDFBF7]/95 backdrop-blur flex items-center justify-between border-b border-[#F2EAE2] z-20">
       <div class="flex items-center gap-2">
         <div class="w-7 h-7 rounded-xl bg-[#FBF0EC] border border-[#EFE7DF] flex items-center justify-center">
@@ -67,7 +97,7 @@
       </button>
     </nav>
 
-    <div id="toast" class="hidden absolute bottom-24 left-1/2 -translate-x-1/2 z-50 bg-[#2D2A26] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl whitespace-nowrap"></div>
+    <div id="toast" class="hidden absolute bottom-24 left-1/2 -translate-x-1/2 z-50 bg-[#2D2A26] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl max-w-[90%] text-center"></div>
 
     <div id="modalOverlay" class="hidden absolute inset-0 z-40 bg-black/45 backdrop-blur-[2px] flex items-end justify-center">
       <div id="modalCard" class="w-full bg-[#FDFBF7] rounded-t-3xl max-h-[88%] overflow-y-auto no-scrollbar p-5 shadow-2xl"></div>
@@ -90,97 +120,120 @@
   <script>
     const SUPABASE_URL = 'https://veaxdevpkyaweexksvlo.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_G6NyUkq11jTf0KwW91z7Sg_g_3mkLKn';
-    const STORE_KEY = 'sunshine_live_v1';
+    const STORE_KEY = 'sunshine_auth_v3';
     const CATS = ['Semua', 'Kuliner', 'Date Night', 'Travel', 'Aktivitas', 'Belanja'];
     const MOODS = ['😊 Senang', '🥰 Romantis', '🍔 Kenyang', '✨ Seru', '🥹 Haru'];
 
     let sb = null;
     let channel = null;
+    let pollTimer = null;
     let pendingPhoto = null;
+    let lastHash = '';
 
     function loadLocal() {
       const def = {
-        tab: 'home', activeUser: 'Kamu', filterStatus: 'all', filterCat: 'Semua', search: '',
-        couple: { partnerA: 'Kamu', partnerB: 'Pasangan', roomCode: 'SUN842', anniversary: '2025-12-12' },
-        wishes: [{
-          id: 'w-burger-12des', title: 'Makan Burger Bareng', category: 'Kuliner',
-          targetDate: '2026-12-12', location: 'Blok M, Jakarta Selatan',
-          notes: 'Cobain smash burger double cheese bareng!', status: 'planned',
-          createdBy: 'Kamu', completedAt: null, photo: null, photoCaption: '', diaryEntry: '', mood: '', comments: []
-        }]
+        loggedIn: false, tab: 'home', filterStatus: 'all', filterCat: 'Semua', search: '',
+        myName: '', roomCode: 'SUN842', pin: '', wishes: []
       };
       try {
         const raw = localStorage.getItem(STORE_KEY);
-        if (!raw) return def;
-        const p = JSON.parse(raw);
-        return { ...def, ...p, couple: { ...def.couple, ...(p.couple || {}) }, wishes: Array.isArray(p.wishes) ? p.wishes : def.wishes };
+        return raw ? { ...def, ...JSON.parse(raw) } : def;
       } catch (_) { return def; }
     }
 
     const state = loadLocal();
+    function getRoomKey() { return `${(state.roomCode || 'SUN842').trim().toUpperCase()}-${(state.pin || '0000').trim()}`; }
     function saveLocal() {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify({ activeUser: state.activeUser, couple: state.couple, wishes: state.wishes })); } catch (_) {}
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify({
+          loggedIn: state.loggedIn, myName: state.myName, roomCode: state.roomCode, pin: state.pin, wishes: state.wishes
+        }));
+      } catch (_) {}
     }
 
-    function setSyncUI(ok) {
+    function setSyncUI(status, detail) {
       const pill = document.getElementById('syncPill');
       const dot = document.getElementById('syncDot');
       const txt = document.getElementById('syncText');
-      if (ok) {
+      if (status === 'live') {
         pill.className = 'pressable inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold border bg-[#EAF4EC] text-[#3F7A50] border-[#CDE5D3]';
         dot.className = 'w-1.5 h-1.5 rounded-full bg-[#3F7A50]';
         txt.textContent = 'Sinkron Live';
       } else {
-        pill.className = 'pressable inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold border bg-white text-[#7D746D] border-[#EFE7DF]';
-        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#D96B52]';
-        txt.textContent = 'Offline Lokal';
+        pill.className = 'pressable inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold border bg-[#FDECEC] text-[#B42318] border-[#F8C7C4]';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#B42318]';
+        txt.textContent = detail || 'Belum Sinkron';
       }
     }
 
     async function initCloud() {
+      if (!state.loggedIn) return;
       try {
         sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        await pullCloud();
+        const ok = await pullCloud(true);
+        if (!ok) return;
+
         if (channel) try { sb.removeChannel(channel); } catch (_) {}
-        const room = state.couple.roomCode.toUpperCase();
-        channel = sb.channel('room_' + room)
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'sunshine_wishes', filter: `room_code=eq.${room}` }, () => pullCloud())
+        const rk = getRoomKey();
+        channel = sb.channel('room_' + rk)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'sunshine_wishes', filter: `room_code=eq.${rk}` }, () => pullCloud(false))
           .subscribe();
-        setSyncUI(true);
-      } catch (_) { setSyncUI(false); }
+
+        clearInterval(pollTimer);
+        pollTimer = setInterval(() => { if (!document.hidden && state.loggedIn) pullCloud(false); }, 4000);
+        setSyncUI('live');
+      } catch (e) {
+        setSyncUI('error', 'Gagal Konek');
+        toast('Error: ' + (e.message || e));
+      }
     }
 
-    async function pullCloud() {
-      if (!sb) return;
-      const room = state.couple.roomCode.toUpperCase();
-      const { data, error } = await sb.from('sunshine_wishes').select('*').eq('room_code', room).order('created_at', { ascending: false });
-      if (error || !Array.isArray(data)) return;
-      if (data.length === 0 && state.wishes.length > 0) {
-        for (const w of state.wishes) await pushWish(w);
-      } else if (data.length > 0) {
-        state.wishes = data.map(r => ({
-          id: r.id, title: r.title, category: r.category || 'Kuliner', targetDate: r.target_date || '',
-          location: r.location || '', notes: r.notes || '', status: r.status || 'planned',
-          createdBy: r.created_by || 'Kamu', completedAt: r.completed_at || null,
-          photo: r.photo_data || null, photoCaption: r.photo_caption || '',
-          diaryEntry: r.diary_entry || '', mood: r.mood || '', comments: Array.isArray(r.comments) ? r.comments : []
-        }));
-        saveLocal();
-        render(false);
+    async function pullCloud(showErr) {
+      if (!sb || !state.loggedIn) return false;
+      const rk = getRoomKey();
+      const { data, error } = await sb.from('sunshine_wishes').select('*').eq('room_code', rk).order('created_at', { ascending: false });
+      if (error) {
+        setSyncUI('error', 'Cek Tabel SQL');
+        if (showErr) toast('Supabase: ' + error.message);
+        return false;
       }
+      setSyncUI('live');
+      const mapped = (data || []).map(r => ({
+        id: r.id, title: r.title, category: r.category || 'Kuliner', targetDate: r.target_date || '',
+        location: r.location || '', notes: r.notes || '', status: r.status || 'planned',
+        createdBy: r.created_by || 'Pasangan', completedAt: r.completed_at || null,
+        photo: r.photo_data || null, photoCaption: r.photo_caption || '',
+        diaryEntry: r.diary_entry || '', mood: r.mood || '', comments: Array.isArray(r.comments) ? r.comments : []
+      }));
+      const h = JSON.stringify(mapped);
+      if (h !== lastHash) {
+        lastHash = h;
+        state.wishes = mapped;
+        saveLocal();
+        const isTyping = document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA');
+        if (!isTyping) render(false);
+      }
+      return true;
     }
 
     async function pushWish(w) {
       if (!sb) return;
-      await sb.from('sunshine_wishes').upsert({
-        id: w.id, room_code: state.couple.roomCode.toUpperCase(), title: w.title, category: w.category,
+      const { error } = await sb.from('sunshine_wishes').upsert({
+        id: w.id, room_code: getRoomKey(), title: w.title, category: w.category,
         target_date: w.targetDate || null, location: w.location || '', notes: w.notes || '', status: w.status,
         created_by: w.createdBy, completed_at: w.completedAt || null, photo_data: w.photo || null,
         photo_caption: w.photoCaption || '', diary_entry: w.diaryEntry || '', mood: w.mood || '', comments: w.comments || []
       });
+      if (error) { setSyncUI('error', 'Gagal Simpan'); toast('Gagal sinkron: ' + error.message); }
+      else { lastHash = ''; setSyncUI('live'); }
     }
 
-    async function delCloud(id) { if (sb) await sb.from('sunshine_wishes').delete().eq('id', id); }
+    async function delCloud(id) {
+      if (!sb) return;
+      const { error } = await sb.from('sunshine_wishes').delete().eq('id', id);
+      if (error) toast('Gagal hapus: ' + error.message);
+      else lastHash = '';
+    }
 
     function compressPhoto(file) {
       return new Promise(res => {
@@ -188,11 +241,11 @@
         rd.onload = e => {
           const img = new Image();
           img.onload = () => {
-            const max = 900; let w = img.width, h = img.height;
+            const max = 800; let w = img.width, h = img.height;
             if (w > max || h > max) { if (w > h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
             const c = document.createElement('canvas'); c.width = w; c.height = h;
             c.getContext('2d').drawImage(img, 0, 0, w, h);
-            res(c.toDataURL('image/jpeg', 0.76));
+            res(c.toDataURL('image/jpeg', 0.72));
           };
           img.src = e.target.result;
         };
@@ -209,10 +262,18 @@
     }
     function toast(msg) {
       const t = document.getElementById('toast'); t.textContent = msg; t.classList.remove('hidden');
-      clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.add('hidden'), 2400);
+      clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.add('hidden'), 3200);
     }
 
     function render(anim = true) {
+      const loginEl = document.getElementById('loginScreen');
+      if (!state.loggedIn) {
+        loginEl.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+      loginEl.classList.add('hidden');
+
       document.querySelectorAll('.nav-btn').forEach(b => {
         const on = b.dataset.tab === state.tab;
         b.classList.toggle('text-[#D96B52]', on); b.classList.toggle('bg-[#FBF0EC]', on); b.classList.toggle('text-[#8C827A]', !on);
@@ -233,13 +294,10 @@
         <div class="space-y-4">
           <div class="flex items-center justify-between">
             <div>
-              <p class="text-[11px] font-semibold text-[#8C827A] uppercase">Ruang #${esc(state.couple.roomCode)}</p>
-              <h1 class="font-serif-display text-2xl font-bold">${esc(state.couple.partnerA)} &amp; ${esc(state.couple.partnerB)}</h1>
+              <p class="text-[11px] font-semibold text-[#8C827A] uppercase">Ruang #${esc(state.roomCode)}</p>
+              <h1 class="font-serif-display text-2xl font-bold">Halo, ${esc(state.myName)}</h1>
             </div>
-            <button type="button" data-nav="profile" class="pressable flex -space-x-2">
-              <div class="w-9 h-9 rounded-full bg-[#D96B52] text-white text-xs font-bold flex items-center justify-center ring-2 ring-[#FDFBF7]">${esc(state.couple.partnerA[0]||'K')}</div>
-              <div class="w-9 h-9 rounded-full bg-[#5E8B6A] text-white text-xs font-bold flex items-center justify-center ring-2 ring-[#FDFBF7]">${esc(state.couple.partnerB[0]||'P')}</div>
-            </button>
+            <button type="button" data-nav="profile" class="pressable w-9 h-9 rounded-full bg-[#D96B52] text-white text-xs font-bold flex items-center justify-center">${esc((state.myName||'K')[0].toUpperCase())}</button>
           </div>
           <div class="bg-gradient-to-br from-[#D96B52] to-[#C25A42] rounded-3xl p-4 text-white shadow-md">
             <div class="flex justify-between text-xs mb-2"><span>✨ Progres Wishlist Kita</span><span class="font-bold">${pct}%</span></div>
@@ -261,13 +319,13 @@
                   <i data-lucide="camera" class="w-4 h-4"></i> Tandai Tercapai &amp; Upload Foto
                 </button>
               </div>
-            ` : `<div class="bg-white rounded-2xl p-5 border border-dashed border-[#DFD5CC] text-center text-xs text-[#7D746D]">Semua wishlist sudah tercapai! Tambah baru lewat + Wish.</div>`}
+            ` : `<div class="bg-white rounded-2xl p-5 border border-dashed border-[#DFD5CC] text-center text-xs text-[#7D746D]">Belum ada wishlist rencana. Tekan <strong>+ Wish</strong> untuk menambahkan!</div>`}
           </div>
           ${latest ? `
             <div>
               <div class="flex justify-between mb-2"><h2 class="text-sm font-bold">Kenangan Terbaru</h2><button type="button" data-nav="diary" class="text-xs font-semibold text-[#D96B52]">Buka Diary</button></div>
               <div data-nav="diary" class="pressable polaroid-card p-3 flex gap-3 items-center cursor-pointer">
-                ${latest.photo ? `<img src="${latest.photo}" class="w-18 h-18 rounded-xl object-cover shrink-0" />` : `<div class="w-18 h-18 rounded-xl bg-[#FBF0EC] flex items-center justify-center text-xl shrink-0">📸</div>`}
+                ${latest.photo ? `<img src="${latest.photo}" class="w-16 h-16 rounded-xl object-cover shrink-0" />` : `<div class="w-16 h-16 rounded-xl bg-[#FBF0EC] flex items-center justify-center text-xl shrink-0">📸</div>`}
                 <div class="min-w-0 flex-1">
                   <p class="text-[10px] text-[#7D746D]">${fmtDate(latest.completedAt)} • ${esc(latest.mood)}</p>
                   <h3 class="font-bold text-sm truncate">${esc(latest.title)}</h3>
@@ -311,7 +369,7 @@
                     ? `<button type="button" data-ach="${w.id}" class="pressable px-3 py-1.5 rounded-xl bg-[#D96B52] text-white text-[11px] font-semibold">Tandai Tercapai</button>`
                     : `<button type="button" data-nav="diary" class="px-3 py-1.5 rounded-xl bg-[#EAF4EC] text-[#3F7A50] text-[11px] font-semibold">Lihat Diary</button>`}
                 </div>
-              </div>`).join('') || '<p class="text-center text-xs text-[#7D746D] py-8">Belum ada wishlist di filter ini.</p>'}
+              </div>`).join('') || '<p class="text-center text-xs text-[#7D746D] py-8">Belum ada wishlist. Tambah lewat tombol + Wish!</p>'}
           </div>
         </div>`;
     }
@@ -322,7 +380,7 @@
         <div class="space-y-4">
           <div class="flex justify-between items-end">
             <div><h1 class="font-serif-display text-2xl font-bold">Diary Kenangan</h1><p class="text-xs text-[#7D746D]">${mems.length} momen tercapai</p></div>
-            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#FBF0EC] text-[#D96B52]">Aktif: ${esc(state.activeUser)}</span>
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#FBF0EC] text-[#D96B52]">${esc(state.myName)}</span>
           </div>
           ${mems.map(m=>`
             <article class="polaroid-card p-3.5 space-y-3">
@@ -342,7 +400,7 @@
                 <p class="text-[10px] font-semibold uppercase text-[#8C827A]">Catatan Berdua (${(m.comments||[]).length})</p>
                 ${(m.comments||[]).map(c=>`<div class="text-xs"><strong class="text-[#D96B52]">${esc(c.author)}:</strong> ${esc(c.text)}</div>`).join('')}
                 <form data-cf="${m.id}" class="flex gap-1.5 pt-1">
-                  <input name="txt" placeholder="Balas sebagai ${esc(state.activeUser)}..." class="flex-1 bg-white border border-[#E8DED5] rounded-xl px-3 py-1.5 text-xs" />
+                  <input name="txt" placeholder="Balas sebagai ${esc(state.myName)}..." class="flex-1 bg-white border border-[#E8DED5] rounded-xl px-3 py-1.5 text-xs" />
                   <button type="submit" class="px-3 py-1.5 rounded-xl bg-[#D96B52] text-white text-xs font-semibold">Kirim</button>
                 </form>
               </div>
@@ -353,22 +411,16 @@
     function viewProfile() {
       return `
         <div class="space-y-4">
-          <h1 class="font-serif-display text-2xl font-bold">Ruang Pasangan</h1>
-          <div class="bg-white rounded-2xl p-4 border border-[#EFE7DF] space-y-2">
-            <p class="text-xs font-bold">Saya Login Sebagai</p>
-            <div class="grid grid-cols-2 gap-2">
-              ${[state.couple.partnerA, state.couple.partnerB].map(r=>`<button type="button" data-role="${esc(r)}" class="py-2.5 rounded-xl text-xs font-semibold border ${state.activeUser===r?'bg-[#D96B52] text-white border-[#D96B52]':'bg-[#FAF6F1] border-[#EFE7DF]'}">${esc(r)}</button>`).join('')}
+          <h1 class="font-serif-display text-2xl font-bold">Profil &amp; Ruang</h1>
+          <div class="bg-white rounded-3xl p-5 border border-[#EFE7DF] space-y-3">
+            <p class="text-xs text-[#7D746D]">Login sebagai: <strong class="text-[#2D2A26]">${esc(state.myName)}</strong></p>
+            <div class="bg-[#FAF6F1] rounded-2xl p-3.5 border border-[#EFE7DF]">
+              <p class="text-[10px] text-[#8C827A] font-semibold uppercase">Kode Ruang Aktif</p>
+              <p class="text-lg font-bold tracking-widest">${esc(state.roomCode)}</p>
+              <p class="text-[11px] text-[#7D746D] mt-1">Berikan Kode Ruang &amp; PIN yang sama ke pasangan agar masuk ke ruang ini.</p>
             </div>
+            <button type="button" id="logoutBtn" class="pressable w-full py-2.5 rounded-xl bg-[#FDECEC] text-[#B42318] text-xs font-semibold">Keluar / Ganti Ruang</button>
           </div>
-          <form id="coupleForm" class="bg-white rounded-2xl p-4 border border-[#EFE7DF] space-y-2.5">
-            <p class="text-xs font-bold">Pengaturan Ruang (Pastikan Kode Ruang Sama di 2 HP)</p>
-            <input name="roomCode" value="${esc(state.couple.roomCode)}" placeholder="Kode Ruang (mis. SUN842)" class="w-full px-3 py-2 rounded-xl bg-[#FAF6F1] border border-[#E5D9CE] text-xs uppercase font-bold" />
-            <div class="grid grid-cols-2 gap-2">
-              <input name="partnerA" value="${esc(state.couple.partnerA)}" placeholder="Nama Kamu" class="px-3 py-2 rounded-xl bg-[#FAF6F1] border border-[#E5D9CE] text-xs" />
-              <input name="partnerB" value="${esc(state.couple.partnerB)}" placeholder="Nama Pasangan" class="px-3 py-2 rounded-xl bg-[#FAF6F1] border border-[#E5D9CE] text-xs" />
-            </div>
-            <button type="submit" class="pressable w-full py-2.5 rounded-xl bg-[#2D2A26] text-white text-xs font-semibold">Simpan &amp; Sinkronkan</button>
-          </form>
         </div>`;
     }
 
@@ -395,7 +447,7 @@
         const w = {
           id: 'w-' + Date.now(), title: fd.get('title').trim(), category: fd.get('category'),
           targetDate: fd.get('targetDate'), location: fd.get('location').trim(), notes: fd.get('notes').trim(),
-          status: 'planned', createdBy: state.activeUser, completedAt: null, photo: null, photoCaption: '', diaryEntry: '', mood: '', comments: []
+          status: 'planned', createdBy: state.myName, completedAt: null, photo: null, photoCaption: '', diaryEntry: '', mood: '', comments: []
         };
         state.wishes.unshift(w); saveLocal(); await pushWish(w);
         document.getElementById('modalOverlay').classList.add('hidden');
@@ -464,26 +516,38 @@
       document.querySelectorAll('[data-cf]').forEach(f => f.onsubmit = async e => {
         e.preventDefault(); const inp = f.querySelector('input[name="txt"]'); const txt = inp.value.trim(); if (!txt) return;
         const m = state.wishes.find(x => x.id === f.dataset.cf); if (!m) return;
-        m.comments = m.comments || []; m.comments.push({ id: 'c-' + Date.now(), author: state.activeUser, text: txt });
+        m.comments = m.comments || []; m.comments.push({ id: 'c-' + Date.now(), author: state.myName, text: txt });
         saveLocal(); await pushWish(m); render(false); toast('Catatan terkirim!');
       });
-      document.querySelectorAll('[data-role]').forEach(b => b.onclick = () => { state.activeUser = b.dataset.role; saveLocal(); render(false); toast('Aktif sebagai ' + state.activeUser); });
-      const cf = document.getElementById('coupleForm');
-      if (cf) cf.onsubmit = async e => {
-        e.preventDefault(); const fd = new FormData(e.target);
-        state.couple.roomCode = (fd.get('roomCode') || 'SUN842').trim().toUpperCase();
-        state.couple.partnerA = (fd.get('partnerA') || 'Kamu').trim();
-        state.couple.partnerB = (fd.get('partnerB') || 'Pasangan').trim();
-        saveLocal(); await initCloud(); render(false); toast('Ruang tersinkron!');
+      const lo = document.getElementById('logoutBtn');
+      if (lo) lo.onclick = () => {
+        clearInterval(pollTimer);
+        state.loggedIn = false; state.wishes = []; lastHash = '';
+        saveLocal(); render(false);
       };
     }
 
+    document.getElementById('loginForm').onsubmit = async e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.myName = fd.get('myName').trim();
+      state.roomCode = fd.get('roomCode').trim().toUpperCase();
+      state.pin = fd.get('pin').trim();
+      state.loggedIn = true;
+      state.wishes = [];
+      lastHash = '';
+      saveLocal();
+      render(true);
+      await initCloud();
+    };
+
     document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => { state.tab = b.dataset.tab; render(true); });
     document.getElementById('fabAdd').onclick = openAdd;
-    document.getElementById('syncPill').onclick = () => { state.tab = 'profile'; render(true); };
+    document.getElementById('syncPill').onclick = async () => { await pullCloud(true); toast('Data diperbarui!'); };
     document.getElementById('modalOverlay').onclick = e => { if (e.target.id === 'modalOverlay') document.getElementById('modalOverlay').classList.add('hidden'); };
     document.getElementById('lbClose').onclick = () => document.getElementById('lbOverlay').classList.add('hidden');
     document.getElementById('lbOverlay').onclick = e => { if (e.target.id === 'lbOverlay') document.getElementById('lbOverlay').classList.add('hidden'); };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && state.loggedIn) pullCloud(false); });
 
     render(false);
     initCloud();
