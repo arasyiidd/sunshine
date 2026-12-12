@@ -60,9 +60,9 @@
 
   &lt;div id=&quot;app&quot; class=&quot;app-shell&quot;&gt;
 
-    &lt;!-- LOGIN SCREEN --&gt;
+    &lt;!-- LOGIN SCREEN (tampil default agar tidak pernah blank) --&gt;
 
-    &lt;div id=&quot;loginScreen&quot; class=&quot;hidden flex-1 flex flex-col justify-center px-6 py-10&quot;&gt;
+    &lt;div id=&quot;loginScreen&quot; class=&quot;flex-1 flex flex-col justify-center px-6 py-10&quot;&gt;
 
       &lt;div class=&quot;text-center mb-8&quot;&gt;
 
@@ -123,6 +123,8 @@
         </button>
 
       </form>
+
+      <p class="text-center text-[10px] text-[#B5AAA0] mt-6">Sunshine Sync v2.1</p>
 
     </div>
 
@@ -581,6 +583,18 @@
     let session = loadSession();
 
     let wishes = [];
+
+
+
+    function refreshIcons() {
+
+      if (window.lucide &amp;&amp; typeof window.lucide.createIcons === &#39;function&#39;) {
+
+        window.lucide.createIcons();
+
+      }
+
+    }
 
 
 
@@ -1544,7 +1558,7 @@
 
 
 
-      lucide.createIcons();
+      refreshIcons();
 
     }
 
@@ -1562,7 +1576,7 @@
 
         mainEl.classList.add(&#39;hidden&#39;);
 
-        lucide.createIcons();
+        refreshIcons();
 
         return;
 
