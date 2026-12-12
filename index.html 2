@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Sunshine" />
+  <meta name="theme-color" content="#FDFBF7" />
+  <title>Sunshine — Wishlist & Diary Pasangan</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&display=swap');
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; min-height: 100vh; font-family: 'Inter', sans-serif; background: #FDFBF7; color: #2D2A26; }
+    .font-serif-display { font-family: 'Playfair Display', Georgia, serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .app-shell { width: 100%; max-width: 440px; min-height: 100dvh; margin: 0 auto; background: #FDFBF7; position: relative; display: flex; flex-direction: column; }
+    .safe-top { padding-top: max(14px, env(safe-area-inset-top)); }
+    .safe-bottom { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+    .pressable { transition: transform 0.14s ease; }
+    .pressable:active { transform: scale(0.97); }
+    .polaroid-card { background: #FFFFFF; border-radius: 20px; padding: 12px 12px 16px; box-shadow: 0 8px 24px rgba(45, 42, 38, 0.08); border: 1px solid #F1EAE2; }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- LOGIN SCREEN -->
+    <div id="loginScreen" class="flex-1 flex flex-col justify-center px-6 py-10">
+      <div class="text-center mb-8">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[#F4A261] to-[#E76F51] flex items-center justify-center shadow-lg shadow-orange-200/70">
+          <i data-lucide="sun" class="w-8 h-8 text-white"></i>
+        </div>
+        <h1 class="font-serif-display text-3xl font-bold text-[#2D2A26]">Sunshine</h1>
+        <p class="text-sm text-[#7D746D] mt-1">Masuk ke ruang berdua agar wishlist &amp; diary selalu tersinkron</p>
+      </div>
+
+      <form id="loginForm" class="bg-white rounded-3xl p-6 shadow-sm border border-[#EFE7DF] space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-[#6B625B] mb-1.5">Nama Panggilan Kamu</label>
+          <input id="loginName" type="text" required placeholder="Contoh: Arasyid / Sayang"
+            class="w-full px-4 py-3 rounded-xl bg-[#FAF7F2] border border-[#EAE1D7] text-sm focus:outline-none focus:border-[#E76F51]" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#6B625B] mb-1.5">Kode Ruang Pasangan</label>
+          <input id="loginRoom" type="text" required placeholder="Contoh: SUNSHINE"
+            class="w-full px-4 py-3 rounded-xl bg-[#FAF7F2] border border-[#EAE1D7] text-sm uppercase tracking-wider font-semibold focus:outline-none focus:border-[#E76F51]" />
+          <p class="text-[11px] text-[#9A8F86] mt-1">Gunakan kode yang persis sama di HP kamu &amp; pasangan.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#6B625B] mb-1.5">PIN Rahasia (4–6 angka)</label>
+          <input id="loginPin" type="password" inputmode="numeric" minlength="4" maxlength="6" required placeholder="Contoh: 1212"
+            class="w-full px-4 py-3 rounded-xl bg-[#FAF7F2] border border-[#EAE1D7] text-sm tracking-widest font-semibold focus:outline-none focus:border-[#E76F51]" />
+        </div>
+        <button type="submit"
+          class="pressable w-full py-3.5 rounded-xl bg-gradient-to-r from-[#F4A261] to-[#E76F51] text-white font-semibold text-sm shadow-md shadow-orange-200/70">
+          Masuk ke Ruang Berdua
+        </button>
+      </form>
+      <p class="text-center text-[10px] text-[#B5AAA0] mt-6">Sunshine Sync v3.0 • Foto &amp; Video</p>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="mainApp" class="hidden flex-1 flex flex-col">
+      <!-- HEADER -->
+      <header class="safe-top px-5 pb-3 bg-[#FDFBF7]/95 backdrop-blur sticky top-0 z-20 border-b border-[#F2EAE1]">
+        <div class="flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-7 h-7 rounded-xl bg-gradient-to-br from-[#F4A261] to-[#E76F51] flex items-center justify-center">
+                <i data-lucide="sun" class="w-4 h-4 text-white"></i>
+              </span>
+              <h1 class="font-serif-display text-xl font-bold text-[#2D2A26]">Sunshine</h1>
+            </div>
+            <p id="headerSubtitle" class="text-[11px] text-[#8A7F76] mt-0.5"></p>
+          </div>
+          <button id="syncStatusPill" onclick="manualRefresh()"
+            class="pressable inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold border bg-white text-[#7D746D] border-[#EFE7DF]">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="syncLabel">Menyambungkan...</span>
+          </button>
+        </div>
+        <div id="syncErrorBanner" class="hidden mt-2 px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-[11px] text-red-700"></div>
+      </header>
+
+      <!-- CONTENT -->
+      <main class="flex-1 px-5 pt-4 pb-28 overflow-y-auto no-scrollbar">
+        <!-- TAB: WISHLIST -->
+        <section id="tabWishlist" class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex gap-1.5 bg-[#F4EFE8] p-1 rounded-xl">
+              <button onclick="setFilter('all')" id="filterAll" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-[#2D2A26] shadow-sm">Semua</button>
+              <button onclick="setFilter('planned')" id="filterPlanned" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#7D746D]">Rencana</button>
+              <button onclick="setFilter('achieved')" id="filterAchieved" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#7D746D]">Tercapai</button>
+            </div>
+            <button onclick="openAddModal()"
+              class="pressable inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2D2A26] text-white text-xs font-semibold shadow-sm">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              Tambah
+            </button>
+          </div>
+
+          <div id="wishlistContainer" class="space-y-3"></div>
+        </section>
+
+        <!-- TAB: DIARY -->
+        <section id="tabDiary" class="hidden space-y-5">
+          <div>
+            <h2 class="font-serif-display text-xl font-bold">Diary Kenangan</h2>
+            <p class="text-xs text-[#8A7F76]">Foto &amp; video momen yang sudah kalian wujudkan bersama</p>
+          </div>
+          <div id="diaryContainer" class="space-y-5"></div>
+        </section>
+
+        <!-- TAB: PROFIL -->
+        <section id="tabProfile" class="hidden space-y-4">
+          <div class="bg-white rounded-3xl p-5 border border-[#EFE7DF] shadow-sm">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#F4A261] to-[#E76F51] flex items-center justify-center text-white font-bold text-lg" id="profileAvatar">S</div>
+              <div>
+                <h2 id="profileName" class="font-bold text-base text-[#2D2A26]">-</h2>
+                <p id="profileRoomInfo" class="text-xs text-[#8A7F76]">Ruang: -</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5 mt-5">
+              <div class="bg-[#FAF7F2] rounded-2xl p-3 text-center">
+                <div id="statTotal" class="text-lg font-bold text-[#2D2A26]">0</div>
+                <div class="text-[11px] text-[#8A7F76]">Wishlist</div>
+              </div>
+              <div class="bg-[#EAF4EC] rounded-2xl p-3 text-center">
+                <div id="statAchieved" class="text-lg font-bold text-[#3F7A50]">0</div>
+                <div class="text-[11px] text-[#3F7A50]">Tercapai</div>
+              </div>
+              <div class="bg-[#FFF3EC] rounded-2xl p-3 text-center">
+                <div id="statMedia" class="text-lg font-bold text-[#D96B52]">0</div>
+                <div class="text-[11px] text-[#D96B52]">Foto &amp; Video</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl p-5 border border-[#EFE7DF] shadow-sm space-y-3">
+            <h3 class="font-semibold text-sm">Ajak Pasangan Masuk Ruang Ini</h3>
+            <p class="text-xs text-[#7D746D]">Kirimkan Kode Ruang &amp; PIN ini ke pasanganmu agar kalian langsung terhubung di ruang yang sama.</p>
+            <button onclick="copyInviteInfo()"
+              class="pressable w-full py-3 rounded-xl bg-[#FAF7F2] border border-[#EAE1D7] text-xs font-semibold text-[#2D2A26] flex items-center justify-center gap-2">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+              Salin Info Ruang &amp; PIN
+            </button>
+            <button onclick="logoutRoom()"
+              class="pressable w-full py-3 rounded-xl bg-red-50 border border-red-100 text-xs font-semibold text-red-600 flex items-center justify-center gap-2">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+              Keluar / Ganti Ruang
+            </button>
+          </div>
+        </section>
+      </main>
+
+      <!-- BOTTOM NAV -->
+      <nav class="safe-bottom fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[440px] bg-white/95 backdrop-blur border-t border-[#EFE7DF] px-6 pt-2.5 flex justify-around z-30">
+        <button onclick="switchTab('wishlist')" id="navWishlist" class="flex flex-col items-center gap-1 text-[#E76F51]">
+          <i data-lucide="heart" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Wishlist</span>
+        </button>
+        <button onclick="switchTab('diary')" id="navDiary" class="flex flex-col items-center gap-1 text-[#9A8F86]">
+          <i data-lucide="camera" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Diary</span>
+        </button>
+        <button onclick="switchTab('profile')" id="navProfile" class="flex flex-col items-center gap-1 text-[#9A8F86]">
+          <i data-lucide="user" class="w-5 h-5"></i>
+          <span class="text-[10px] font-semibold">Profil</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- MODAL: TAMBAH WISHLIST -->
+    <div id="addModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-end justify-center">
+      <div class="w-full max-w-[440px] bg-white rounded-t-3xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <h3 class="font-serif-display text-lg font-bold">Tambah Wishlist Baru</h3>
+          <button onclick="closeAddModal()" class="p-1.5 rounded-full bg-[#FAF7F2] text-[#7D746D]"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form id="addWishForm" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-[#6B625B] mb-1">Mau ngapain bareng?</label>
+            <input id="wishTitle" type="text" required placeholder="Contoh: Makan Burger Bareng"
+              class="w-full px-4 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE1D7] text-sm focus:outline-none focus:border-[#E76F51]" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-[#6B625B] mb-1">Kategori</label>
+              <select id="wishCategory" class="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE1D7] text-sm">
+                <option value="Kuliner">Kuliner</option>
+                <option value="Jalan-jalan">Jalan-jalan</option>
+                <option value="Nonton">Nonton</option>
+                <option value="Romantis">Romantis</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-[#6B625B] mb-1">Target Tanggal</label>
+              <input id="wishDate" type="date" class="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE1D7] text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#6B625B] mb-1">Lokasi (opsional)</label>
+            <input id="wishLocation" type="text" placeholder="Contoh: Blok M / Pantai"
+              class="w-full px-4 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE1D7] text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#6B625B] mb-1">Catatan kecil</label>
+            <textarea id="wishNotes" rows="2" placeholder="Detail rencana..."
+              class="w-full px-4 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE1D7] text-sm"></textarea>
+          </div>
+          <button type="submit" class="pressable w-full py-3 rounded-xl bg-gradient-to-r from-[#F4A261] to-[#E76F51] text-white font-semibold text-sm">
+            Simpan Wishlist
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: TANDAI TERCAPAI / EDIT MEDIA (MULTI FOTO & VIDEO) -->
+    <div id="achieveModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-end justify-center">
+      <div class="w-full max-w-[440px] bg-white rounded-t-3xl p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-serif-display text-lg font-bold">Simpan Kenangan</h3>
+            <p id="achieveWishName" class="text-xs text-[#8A7F76]"></p>
+          </div>
+          <button onclick="closeAchieveModal()" class="p-1.5 rounded-full bg-[#FAF7F2] text-[#7D746D]"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <form id="achieveForm" class="space-y-3.5">
+          <input type="hidden" id="achieveWishId" />
+
+          <!-- MULTI UPLOAD AREA -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-semibold text-[#6B625B]">Foto &amp; Video Kenangan</label>
+              <span id="mediaCountLabel" class="text-[11px] text-[#8A7F76]">0 file</span>
+            </div>
+
+            <div id="mediaPreviewGrid" class="hidden grid grid-cols-3 gap-2 mb-2.5"></div>
+
+            <label class="block w-full rounded-2xl border-2 border-dashed border-[#E5D9CC] bg-[#FAF7F2] p-4 text-center cursor-pointer hover:border-[#E76F51] transition">
+              <div class="py-1.5 text-xs text-[#7D746D]">
+                <i data-lucide="images" class="w-6 h-6 mx-auto mb-1 text-[#E76F51]"></i>
+                <div class="font-semibold text-[#2D2A26]">Pilih Foto atau Video (Bisa Banyak!)</div>
+                <div class="text-[11px] text-[#9A8F86] mt-0.5">Ketuk lagi untuk menambah foto/video lainnya</div>
+              </div>
+              <input id="achieveMediaInput" type="file" accept="image/*,video/*" multiple class="hidden" onchange="handleMediaSelect(event)" />
+            </label>
+          </div>
+
+          <!-- PILIH TAMPILAN KOLASE ATAU SINGLE -->
+          <div>
+            <label class="block text-xs font-semibold text-[#6B625B] mb-1.5">Tampilan di Diary</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="layoutBtnCollage" onclick="setPendingLayout('collage')"
+                class="pressable py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 bg-[#FFF3EC] border-[#E76F51] text-[#D96B52]">
+                <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                Kolase (Grid)
+              </button>
+              <button type="button" id="layoutBtnSingle" onclick="setPendingLayout('single')"
+                class="pressable py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 bg-[#FAF7F2] border-[#EAE1D7] text-[#6B625B]">
+                <i data-lucide="square" class="w-4 h-4"></i>
+                Single (Slide)
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-[#6B625B] mb-1">Caption</label>
+            <input id="achieveCaption" type="text" placeholder="Contoh: Akhirnya kesampaian!"
+              class="w-full px-4 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE1D7] text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#6B625B] mb-1">Mood Hari Itu</label>
+            <select id="achieveMood" class="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE1D7] text-sm">
+              <option value="Bahagia banget">Bahagia banget</option>
+              <option value="Romantis">Romantis</option>
+              <option value="Seru & Lucu">Seru &amp; Lucu</option>
+              <option value="Tenang & Hangat">Tenang &amp; Hangat</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-[#6B625B] mb-1">Cerita Singkat Diary</label>
+            <textarea id="achieveDiary" rows="3" placeholder="Ceritakan momen serunya..."
+              class="w-full px-4 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE1D7] text-sm"></textarea>
+          </div>
+          <button id="achieveSubmitBtn" type="submit" class="pressable w-full py-3 rounded-xl bg-[#3F7A50] text-white font-semibold text-sm disabled:opacity-60">
+            Simpan ke Diary Kenangan
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- LIGHTBOX FULLSCREEN VIEWER -->
+    <div id="lightbox" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col justify-between p-4">
+      <div class="flex items-center justify-between text-white safe-top">
+        <span id="lightboxCounter" class="text-xs font-semibold text-white/80">1 / 1</span>
+        <button onclick="closeLightbox()" class="p-2 rounded-full bg-white/15 text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="lightboxStage" class="flex-1 flex items-center justify-center my-4 overflow-hidden"></div>
+      <div class="flex items-center justify-center gap-4 pb-4">
+        <button id="lightboxPrev" onclick="stepLightbox(-1)" class="px-4 py-2 rounded-full bg-white/15 text-white text-xs font-semibold">← Sebelumnya</button>
+        <button id="lightboxNext" onclick="stepLightbox(1)" class="px-4 py-2 rounded-full bg-white/15 text-white text-xs font-semibold">Berikutnya →</button>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-50 max-w-[90%] px-4 py-2.5 rounded-2xl bg-[#2D2A26] text-white text-xs font-medium shadow-lg text-center"></div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://veaxdevpkyaweexksvlo.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_G6NyUkq11jTf0KwW91z7Sg_g_3mkLKn';
+    const MEDIA_BUCKET = 'sunshine-media';
+    const AUTH_KEY = 'sunshine_auth_v2';
+
+    let supabaseClient = null;
+    let realtimeChannel = null;
+    let pollTimer = null;
+    let lastSyncError = '';
+    let currentTab = 'wishlist';
+    let currentFilter = 'all';
+
+    // Media draft state in modal: items = [{ type: 'image'|'video', url?, file?, previewUrl }]
+    let pendingMediaItems = [];
+    let pendingLayout = 'collage';
+    const singleSlideIndex = {}; // wishId -> current slide index
+
+    // Lightbox state
+    let lightboxItems = [];
+    let lightboxIdx = 0;
+
+    let session = loadSession();
+    let wishes = [];
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    function loadSession() {
+      try {
+        const raw = localStorage.getItem(AUTH_KEY);
+        if (!raw) return null;
+        const p = JSON.parse(raw);
+        if (p && p.name && p.roomCode && p.pin) return p;
+      } catch (_) {}
+      return null;
+    }
+
+    function getRoomKey() {
+      if (!session) return '';
+      return session.roomCode.trim().toUpperCase() + '-' + session.pin.trim();
+    }
+
+    function getLocalCacheKey() {
+      return 'sunshine_wishes_' + getRoomKey();
+    }
+
+    function loadLocalWishes() {
+      try {
+        const raw = localStorage.getItem(getLocalCacheKey());
+        return raw ? JSON.parse(raw) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveLocalWishes() {
+      try {
+        localStorage.setItem(getLocalCacheKey(), JSON.stringify(wishes));
+      } catch (_) {}
+    }
+
+    // Parse backward-compatible photo_data (either legacy single URL/base64 string OR JSON { layout, items })
+    function parseMediaPayload(raw) {
+      if (!raw) return { layout: 'collage', items: [] };
+      if (typeof raw === 'object' && Array.isArray(raw.items)) {
+        return { layout: raw.layout === 'single' ? 'single' : 'collage', items: raw.items };
+      }
+      if (typeof raw === 'string') {
+        const trimmed = raw.trim();
+        if (trimmed.startsWith('{')) {
+          try {
+            const parsed = JSON.parse(trimmed);
+            if (parsed && Array.isArray(parsed.items)) {
+              return {
+                layout: parsed.layout === 'single' ? 'single' : 'collage',
+                items: parsed.items.filter(it => it && it.url)
+              };
+            }
+          } catch (_) {}
+        }
+        return { layout: 'single', items: [{ type: 'image', url: trimmed }] };
+      }
+      return { layout: 'collage', items: [] };
+    }
+
+    function serializeMediaPayload(mediaObj) {
+      if (!mediaObj || !Array.isArray(mediaObj.items) || mediaObj.items.length === 0) return null;
+      return JSON.stringify({
+        layout: mediaObj.layout === 'single' ? 'single' : 'collage',
+        items: mediaObj.items.map(it => ({ type: it.type === 'video' ? 'video' : 'image', url: it.url }))
+      });
+    }
+
+    function showToast(msg, duration = 3000) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), duration);
+    }
+
+    function setSyncStatus(status, errorMsg = '') {
+      lastSyncError = errorMsg;
+      const pill = document.getElementById('syncStatusPill');
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncLabel');
+      const banner = document.getElementById('syncErrorBanner');
+
+      if (status === 'live') {
+        pill.className = 'pressable inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold border bg-[#EAF4EC] text-[#3F7A50] border-[#CDE5D3]';
+        dot.className = 'w-2 h-2 rounded-full bg-[#3F7A50]';
+        label.textContent = 'Tersinkron';
+        banner.classList.add('hidden');
+      } else if (status === 'syncing') {
+        pill.className = 'pressable inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold border bg-amber-50 text-amber-700 border-amber-200';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+        label.textContent = 'Sinkron...';
+      } else {
+        pill.className = 'pressable inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold border bg-red-50 text-red-600 border-red-200';
+        dot.className = 'w-2 h-2 rounded-full bg-red-500';
+        label.textContent = 'Gagal Sinkron';
+        if (errorMsg) {
+          banner.textContent = 'Info error: ' + errorMsg;
+          banner.classList.remove('hidden');
+        }
+      }
+    }
+
+    async function initCloud() {
+      if (!session) return;
+      if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+        setSyncStatus('error', 'Library Supabase gagal dimuat. Cek koneksi internet.');
+        return;
+      }
+      setSyncStatus('syncing');
+      try {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        await pullFromCloud(true);
+        subscribeRealtime();
+        startPolling();
+      } catch (err) {
+        setSyncStatus('error', (err && err.message) ? err.message : 'Gagal terhubung ke server');
+      }
+    }
+
+    async function pullFromCloud(showErrorToast = false) {
+      if (!supabaseClient || !session) return;
+      const roomKey = getRoomKey();
+      const { data, error } = await supabaseClient
+        .from('sunshine_wishes')
+        .select('*')
+        .eq('room_code', roomKey)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        const msg = ((error.code || '') + ' ' + (error.message || 'Gagal ambil data')).trim();
+        setSyncStatus('error', msg);
+        if (showErrorToast) showToast('Error: ' + msg, 4500);
+        return;
+      }
+
+      wishes = (data || []).map(r => ({
+        id: r.id,
+        title: r.title,
+        category: r.category || 'Kuliner',
+        targetDate: r.target_date || '',
+        location: r.location || '',
+        notes: r.notes || '',
+        status: r.status || 'planned',
+        createdBy: r.created_by || 'Pasangan',
+        completedAt: r.completed_at || null,
+        media: parseMediaPayload(r.photo_data),
+        photoCaption: r.photo_caption || '',
+        diaryEntry: r.diary_entry || '',
+        mood: r.mood || '',
+        comments: Array.isArray(r.comments) ? r.comments : []
+      }));
+      saveLocalWishes();
+      setSyncStatus('live');
+      render();
+    }
+
+    async function upsertWishToCloud(wish) {
+      if (!supabaseClient || !session) return;
+      setSyncStatus('syncing');
+      const { error } = await supabaseClient.from('sunshine_wishes').upsert({
+        id: wish.id,
+        room_code: getRoomKey(),
+        title: wish.title,
+        category: wish.category,
+        target_date: wish.targetDate || null,
+        location: wish.location || '',
+        notes: wish.notes || '',
+        status: wish.status,
+        created_by: wish.createdBy,
+        completed_at: wish.completedAt || null,
+        photo_data: serializeMediaPayload(wish.media),
+        photo_caption: wish.photoCaption || '',
+        diary_entry: wish.diaryEntry || '',
+        mood: wish.mood || '',
+        comments: wish.comments || []
+      });
+      if (error) {
+        setSyncStatus('error', error.message);
+        showToast('Gagal menyimpan ke server: ' + error.message, 4000);
+      } else {
+        setSyncStatus('live');
+      }
+    }
+
+    async function deleteWishFromCloud(id) {
+      if (!supabaseClient || !session) return;
+      const { error } = await supabaseClient.from('sunshine_wishes').delete().eq('id', id);
+      if (error) showToast('Gagal hapus di server: ' + error.message);
+    }
+
+    function subscribeRealtime() {
+      if (!supabaseClient || !session) return;
+      if (realtimeChannel) {
+        try { supabaseClient.removeChannel(realtimeChannel); } catch (_) {}
+      }
+      const roomKey = getRoomKey();
+      realtimeChannel = supabaseClient
+        .channel('room_' + roomKey)
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'sunshine_wishes',
+          filter: 'room_code=eq.' + roomKey
+        }, () => {
+          pullFromCloud(false);
+        })
+        .subscribe();
+    }
+
+    function startPolling() {
+      clearInterval(pollTimer);
+      pollTimer = setInterval(() => {
+        if (!document.hidden && session && document.getElementById('achieveModal').classList.contains('hidden')) {
+          pullFromCloud(false);
+        }
+      }, 4000);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && session) pullFromCloud(false);
+    });
+
+    async function manualRefresh() {
+      if (lastSyncError) showToast('Info: ' + lastSyncError, 4500);
+      setSyncStatus('syncing');
+      await pullFromCloud(true);
+      if (!lastSyncError) showToast('Data sudah diperbarui!');
+    }
+
+    // IMAGE COMPRESSION TO BLOB
+    function compressImageToBlob(file, maxDim = 1200, quality = 0.8) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            canvas.toBlob(blob => {
+              if (blob) resolve({ blob, dataUrl: canvas.toDataURL('image/jpeg', 0.72) });
+              else reject(new Error('Gagal kompres foto'));
+            }, 'image/jpeg', quality);
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadSingleMediaItem(item, wishId) {
+      if (item.url) return { type: item.type, url: item.url };
+
+      const roomSafe = getRoomKey().replace(/[^a-zA-Z0-9_-]/g, '');
+      const uid = Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+
+      if (item.type === 'video') {
+        if (item.file.size > 48 * 1024 * 1024) {
+          throw new Error('Ukuran video terlalu besar (maks 48MB)');
+        }
+        const ext = (item.file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+        const path = roomSafe + '/' + wishId + '/' + uid + '.' + ext;
+        const { error } = await supabaseClient.storage
+          .from(MEDIA_BUCKET)
+          .upload(path, item.file, { contentType: item.file.type || 'video/mp4', upsert: false });
+        if (error) {
+          throw new Error('Upload video gagal (pastikan SQL Storage sudah dijalankan): ' + error.message);
+        }
+        const { data } = supabaseClient.storage.from(MEDIA_BUCKET).getPublicUrl(path);
+        return { type: 'video', url: data.publicUrl };
+      }
+
+      // Image: compress then upload to Storage (fallback to base64 if bucket not created yet)
+      const { blob, dataUrl } = await compressImageToBlob(item.file);
+      const path = roomSafe + '/' + wishId + '/' + uid + '.jpg';
+      const { error } = await supabaseClient.storage
+        .from(MEDIA_BUCKET)
+        .upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+      if (!error) {
+        const { data } = supabaseClient.storage.from(MEDIA_BUCKET).getPublicUrl(path);
+        return { type: 'image', url: data.publicUrl };
+      }
+      return { type: 'image', url: dataUrl };
+    }
+
+    // LOGIN & LOGOUT
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('loginName').value.trim();
+      const roomCode = document.getElementById('loginRoom').value.trim().toUpperCase().replace(/\s+/g, '');
+      const pin = document.getElementById('loginPin').value.trim();
+      if (!name || !roomCode || pin.length < 4) {
+        showToast('Lengkapi Nama, Kode Ruang, dan PIN minimal 4 angka');
+        return;
+      }
+      session = { name, roomCode, pin };
+      localStorage.setItem(AUTH_KEY, JSON.stringify(session));
+      bootApp();
+    });
+
+    function logoutRoom() {
+      if (!confirm('Keluar dari ruang ini?')) return;
+      clearInterval(pollTimer);
+      if (realtimeChannel && supabaseClient) {
+        try { supabaseClient.removeChannel(realtimeChannel); } catch (_) {}
+      }
+      localStorage.removeItem(AUTH_KEY);
+      session = null;
+      wishes = [];
+      bootApp();
+    }
+
+    function copyInviteInfo() {
+      if (!session) return;
+      const text = 'Ayo masuk ke ruang Sunshine kita!\nLink: ' + window.location.href + '\nKode Ruang: ' + session.roomCode + '\nPIN: ' + session.pin;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => showToast('Info ruang & PIN tersalin!'));
+      } else {
+        showToast('Kode: ' + session.roomCode + ' | PIN: ' + session.pin, 4500);
+      }
+    }
+
+    // TABS & FILTER
+    function switchTab(tab) {
+      currentTab = tab;
+      ['Wishlist', 'Diary', 'Profile'].forEach(name => {
+        const key = name.toLowerCase();
+        document.getElementById('tab' + name).classList.toggle('hidden', key !== tab);
+        document.getElementById('nav' + name).className = key === tab
+          ? 'flex flex-col items-center gap-1 text-[#E76F51]'
+          : 'flex flex-col items-center gap-1 text-[#9A8F86]';
+      });
+      render();
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      ['all', 'planned', 'achieved'].forEach(k => {
+        const el = document.getElementById('filter' + k.charAt(0).toUpperCase() + k.slice(1));
+        el.className = k === f
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-[#2D2A26] shadow-sm'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-[#7D746D]';
+      });
+      render();
+    }
+
+    // ADD WISH
+    function openAddModal() { document.getElementById('addModal').classList.remove('hidden'); }
+    function closeAddModal() { document.getElementById('addModal').classList.add('hidden'); }
+
+    document.getElementById('addWishForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const newWish = {
+        id: 'w_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title: document.getElementById('wishTitle').value.trim(),
+        category: document.getElementById('wishCategory').value,
+        targetDate: document.getElementById('wishDate').value,
+        location: document.getElementById('wishLocation').value.trim(),
+        notes: document.getElementById('wishNotes').value.trim(),
+        status: 'planned',
+        createdBy: session.name,
+        completedAt: null,
+        media: { layout: 'collage', items: [] },
+        photoCaption: '',
+        diaryEntry: '',
+        mood: '',
+        comments: []
+      };
+      wishes.unshift(newWish);
+      saveLocalWishes();
+      render();
+      closeAddModal();
+      e.target.reset();
+      await upsertWishToCloud(newWish);
+      showToast('Wishlist ditambahkan!');
+    });
+
+    // ACHIEVE / EDIT MEDIA MODAL
+    function openAchieveModal(id) {
+      const w = wishes.find(x => x.id === id);
+      if (!w) return;
+      const mediaObj = w.media || { layout: 'collage', items: [] };
+      pendingMediaItems = (mediaObj.items || []).map(it => ({
+        type: it.type || 'image',
+        url: it.url,
+        previewUrl: it.url
+      }));
+      setPendingLayout(mediaObj.layout || 'collage');
+
+      document.getElementById('achieveWishId').value = w.id;
+      document.getElementById('achieveWishName').textContent = w.title;
+      document.getElementById('achieveCaption').value = w.photoCaption || '';
+      document.getElementById('achieveDiary').value = w.diaryEntry || '';
+      if (w.mood) document.getElementById('achieveMood').value = w.mood;
+      document.getElementById('achieveMediaInput').value = '';
+
+      renderMediaPreviewGrid();
+      document.getElementById('achieveModal').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeAchieveModal() {
+      pendingMediaItems.forEach(it => {
+        if (it.file && it.previewUrl) URL.revokeObjectURL(it.previewUrl);
+      });
+      pendingMediaItems = [];
+      document.getElementById('achieveModal').classList.add('hidden');
+    }
+
+    function setPendingLayout(layout) {
+      pendingLayout = layout === 'single' ? 'single' : 'collage';
+      const btnC = document.getElementById('layoutBtnCollage');
+      const btnS = document.getElementById('layoutBtnSingle');
+      const activeCls = 'pressable py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 bg-[#FFF3EC] border-[#E76F51] text-[#D96B52]';
+      const idleCls = 'pressable py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 bg-[#FAF7F2] border-[#EAE1D7] text-[#6B625B]';
+      btnC.className = pendingLayout === 'collage' ? activeCls : idleCls;
+      btnS.className = pendingLayout === 'single' ? activeCls : idleCls;
+    }
+
+    function handleMediaSelect(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      for (const file of files) {
+        const isVideo = file.type && file.type.startsWith('video/');
+        const previewUrl = URL.createObjectURL(file);
+        pendingMediaItems.push({
+          type: isVideo ? 'video' : 'image',
+          file,
+          previewUrl
+        });
+      }
+      e.target.value = '';
+      renderMediaPreviewGrid();
+    }
+
+    function removePendingMedia(idx) {
+      const removed = pendingMediaItems.splice(idx, 1)[0];
+      if (removed && removed.file && removed.previewUrl) {
+        URL.revokeObjectURL(removed.previewUrl);
+      }
+      renderMediaPreviewGrid();
+    }
+
+    function renderMediaPreviewGrid() {
+      const grid = document.getElementById('mediaPreviewGrid');
+      const countLabel = document.getElementById('mediaCountLabel');
+      countLabel.textContent = pendingMediaItems.length + ' file';
+
+      if (pendingMediaItems.length === 0) {
+        grid.classList.add('hidden');
+        grid.innerHTML = '';
+        return;
+      }
+
+      grid.classList.remove('hidden');
+      grid.innerHTML = pendingMediaItems.map((it, idx) => `
+        <div class="relative aspect-square rounded-xl overflow-hidden bg-[#FAF7F2] border border-[#EAE1D7]">
+          ${it.type === 'video'
+            ? `<video src="${it.previewUrl}" muted playsinline class="w-full h-full object-cover"></video>
+               <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[9px] font-semibold">Video</span>`
+            : `<img src="${it.previewUrl}" class="w-full h-full object-cover" />`
+          }
+          <button type="button" onclick="removePendingMedia(${idx})"
+            class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center text-[11px] font-bold">×</button>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('achieveForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('achieveWishId').value;
+      const w = wishes.find(x => x.id === id);
+      if (!w) return;
+
+      const btn = document.getElementById('achieveSubmitBtn');
+      const wasAchieved = w.status === 'achieved';
+      btn.disabled = true;
+
+      try {
+        const uploadedItems = [];
+        for (let i = 0; i < pendingMediaItems.length; i++) {
+          btn.textContent = 'Mengupload ' + (i + 1) + ' / ' + pendingMediaItems.length + '...';
+          const uploaded = await uploadSingleMediaItem(pendingMediaItems[i], w.id);
+          uploadedItems.push(uploaded);
+        }
+
+        w.status = 'achieved';
+        if (!w.completedAt) {
+          w.completedAt = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+        w.media = { layout: pendingLayout, items: uploadedItems };
+        w.photoCaption = document.getElementById('achieveCaption').value.trim();
+        w.mood = document.getElementById('achieveMood').value;
+        w.diaryEntry = document.getElementById('achieveDiary').value.trim();
+
+        saveLocalWishes();
+        closeAchieveModal();
+        render();
+        if (!wasAchieved && window.confetti) {
+          confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+        }
+        await upsertWishToCloud(w);
+        showToast('Tersimpan ke Diary Kenangan!');
+      } catch (err) {
+        showToast(err.message || 'Gagal mengupload file', 5000);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan ke Diary Kenangan';
+      }
+    });
+
+    // TOGGLE COLLAGE / SINGLE DIRECTLY ON DIARY CARD
+    async function toggleCardLayout(wishId, layout) {
+      const w = wishes.find(x => x.id === wishId);
+      if (!w || !w.media) return;
+      w.media.layout = layout === 'single' ? 'single' : 'collage';
+      saveLocalWishes();
+      render();
+      await upsertWishToCloud(w);
+    }
+
+    function stepCardSlide(wishId, delta) {
+      const w = wishes.find(x => x.id === wishId);
+      if (!w || !w.media || !w.media.items.length) return;
+      const total = w.media.items.length;
+      const cur = singleSlideIndex[wishId] || 0;
+      singleSlideIndex[wishId] = (cur + delta + total) % total;
+      render();
+    }
+
+    // LIGHTBOX
+    function openLightbox(wishId, startIdx) {
+      const w = wishes.find(x => x.id === wishId);
+      if (!w || !w.media || !w.media.items.length) return;
+      lightboxItems = w.media.items;
+      lightboxIdx = startIdx || 0;
+      renderLightbox();
+      document.getElementById('lightbox').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.add('hidden');
+      document.getElementById('lightboxStage').innerHTML = '';
+    }
+
+    function stepLightbox(delta) {
+      if (!lightboxItems.length) return;
+      lightboxIdx = (lightboxIdx + delta + lightboxItems.length) % lightboxItems.length;
+      renderLightbox();
+    }
+
+    function renderLightbox() {
+      const item = lightboxItems[lightboxIdx];
+      document.getElementById('lightboxCounter').textContent = (lightboxIdx + 1) + ' / ' + lightboxItems.length;
+      const stage = document.getElementById('lightboxStage');
+      if (item.type === 'video') {
+        stage.innerHTML = `<video src="${item.url}" controls autoplay playsinline class="max-w-full max-h-[75vh] rounded-xl"></video>`;
+      } else {
+        stage.innerHTML = `<img src="${item.url}" class="max-w-full max-h-[75vh] object-contain rounded-xl" />`;
+      }
+      const showNav = lightboxItems.length > 1;
+      document.getElementById('lightboxPrev').classList.toggle('hidden', !showNav);
+      document.getElementById('lightboxNext').classList.toggle('hidden', !showNav);
+    }
+
+    async function deleteWish(id) {
+      if (!confirm('Hapus wishlist ini?')) return;
+      wishes = wishes.filter(x => x.id !== id);
+      saveLocalWishes();
+      render();
+      await deleteWishFromCloud(id);
+      showToast('Wishlist dihapus');
+    }
+
+    async function addComment(id) {
+      const input = document.getElementById('commentInput_' + id);
+      const text = input.value.trim();
+      if (!text) return;
+      const w = wishes.find(x => x.id === id);
+      if (!w) return;
+      w.comments = w.comments || [];
+      w.comments.push({
+        author: session.name,
+        text,
+        time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+      });
+      input.value = '';
+      saveLocalWishes();
+      render();
+      await upsertWishToCloud(w);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function renderMediaTile(item, wishId, idx, extraClass = '', overlayText = '') {
+      if (item.type === 'video') {
+        return `
+          <div class="relative overflow-hidden rounded-xl bg-black ${extraClass}">
+            <video src="${item.url}" controls playsinline preload="metadata" class="w-full h-full object-cover"></video>
+            ${overlayText ? `<div onclick="openLightbox('${wishId}', ${idx})" class="absolute inset-0 bg-black/55 text-white font-bold text-lg flex items-center justify-center cursor-pointer">${overlayText}</div>` : ''}
+          </div>
+        `;
+      }
+      return `
+        <div onclick="openLightbox('${wishId}', ${idx})" class="relative overflow-hidden rounded-xl bg-[#FAF7F2] cursor-pointer ${extraClass}">
+          <img src="${item.url}" class="w-full h-full object-cover" loading="lazy" />
+          ${overlayText ? `<div class="absolute inset-0 bg-black/55 text-white font-bold text-lg flex items-center justify-center">${overlayText}</div>` : ''}
+        </div>
+      `;
+    }
+
+    function renderDiaryMedia(w) {
+      const media = w.media || { layout: 'collage', items: [] };
+      const items = media.items || [];
+      if (items.length === 0) {
+        return '<div class="w-full aspect-[4/3] rounded-xl bg-[#FAF7F2] flex items-center justify-center text-xs text-[#9A8F86]">Belum ada foto/video</div>';
+      }
+
+      // SINGLE MODE (or only 1 item)
+      if (media.layout === 'single' || items.length === 1) {
+        const idx = Math.min(singleSlideIndex[w.id] || 0, items.length - 1);
+        const cur = items[idx];
+        return `
+          <div class="relative">
+            ${renderMediaTile(cur, w.id, idx, 'w-full aspect-[4/3]')}
+            ${items.length > 1 ? `
+              <button onclick="stepCardSlide('${w.id}', -1)" class="pressable absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 text-white flex items-center justify-center text-sm font-bold">‹</button>
+              <button onclick="stepCardSlide('${w.id}', 1)" class="pressable absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 text-white flex items-center justify-center text-sm font-bold">›</button>
+              <div class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/60 text-white text-[10px] font-semibold">${idx + 1} / ${items.length}</div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      // COLLAGE MODE
+      if (items.length === 2) {
+        return `
+          <div class="grid grid-cols-2 gap-1.5">
+            ${renderMediaTile(items[0], w.id, 0, 'aspect-[3/4]')}
+            ${renderMediaTile(items[1], w.id, 1, 'aspect-[3/4]')}
+          </div>
+        `;
+      }
+      if (items.length === 3) {
+        return `
+          <div class="grid grid-cols-2 gap-1.5">
+            ${renderMediaTile(items[0], w.id, 0, 'col-span-2 aspect-[16/10]')}
+            ${renderMediaTile(items[1], w.id, 1, 'aspect-square')}
+            ${renderMediaTile(items[2], w.id, 2, 'aspect-square')}
+          </div>
+        `;
+      }
+      // 4 or more items -> 2x2 collage with "+N" on the 4th tile
+      const extra = items.length > 4 ? '+' + (items.length - 4) : '';
+      return `
+        <div class="grid grid-cols-2 gap-1.5">
+          ${renderMediaTile(items[0], w.id, 0, 'aspect-square')}
+          ${renderMediaTile(items[1], w.id, 1, 'aspect-square')}
+          ${renderMediaTile(items[2], w.id, 2, 'aspect-square')}
+          ${renderMediaTile(items[3], w.id, 3, 'aspect-square', extra)}
+        </div>
+      `;
+    }
+
+    function render() {
+      if (!session) return;
+      document.getElementById('headerSubtitle').textContent = 'Hai, ' + session.name + ' • Ruang ' + session.roomCode;
+      document.getElementById('profileAvatar').textContent = session.name.charAt(0).toUpperCase();
+      document.getElementById('profileName').textContent = session.name;
+      document.getElementById('profileRoomInfo').textContent = 'Kode Ruang: ' + session.roomCode + ' • PIN: ' + session.pin;
+
+      const achievedList = wishes.filter(w => w.status === 'achieved');
+      const totalMedia = achievedList.reduce((acc, w) => acc + ((w.media && w.media.items) ? w.media.items.length : 0), 0);
+      document.getElementById('statTotal').textContent = wishes.length;
+      document.getElementById('statAchieved').textContent = achievedList.length;
+      document.getElementById('statMedia').textContent = totalMedia;
+
+      // Render Wishlist
+      const filtered = wishes.filter(w => currentFilter === 'all' ? true : w.status === currentFilter);
+      const wlContainer = document.getElementById('wishlistContainer');
+      if (filtered.length === 0) {
+        wlContainer.innerHTML = '<div class="bg-white rounded-3xl p-8 text-center border border-[#EFE7DF] text-xs text-[#8A7F76]">Belum ada wishlist di sini. Klik tombol <b>Tambah</b> untuk mulai menulis rencana bareng!</div>';
+      } else {
+        wlContainer.innerHTML = filtered.map(w => `
+          <div class="bg-white rounded-2xl p-4 border border-[#EFE7DF] shadow-xs space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${w.status === 'achieved' ? 'bg-[#EAF4EC] text-[#3F7A50]' : 'bg-[#FFF3EC] text-[#D96B52]'}">
+                  ${escapeHtml(w.category)} ${w.status === 'achieved' ? '• Tercapai' : ''}
+                </span>
+                <h3 class="font-semibold text-sm text-[#2D2A26] mt-1">${escapeHtml(w.title)}</h3>
+              </div>
+              <button onclick="deleteWish('${w.id}')" class="p-1.5 text-[#B5AAA0] hover:text-red-500">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-3 text-[11px] text-[#8A7F76]">
+              ${w.targetDate ? `<span>📅 ${escapeHtml(w.targetDate)}</span>` : ''}
+              ${w.location ? `<span>📍 ${escapeHtml(w.location)}</span>` : ''}
+              <span>✍️ ${escapeHtml(w.createdBy)}</span>
+            </div>
+            ${w.notes ? `<p class="text-xs text-[#6B625B] bg-[#FAF7F2] rounded-xl p-2.5">${escapeHtml(w.notes)}</p>` : ''}
+            ${w.status !== 'achieved' ? `
+              <button onclick="openAchieveModal('${w.id}')"
+                class="pressable w-full py-2.5 rounded-xl bg-[#EAF4EC] text-[#3F7A50] text-xs font-semibold flex items-center justify-center gap-1.5">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                Tandai Tercapai &amp; Upload Foto/Video
+              </button>
+            ` : `
+              <button onclick="switchTab('diary')"
+                class="pressable w-full py-2 rounded-xl bg-[#FAF7F2] text-[#6B625B] text-xs font-semibold">
+                Lihat di Diary Kenangan →
+              </button>
+            `}
+          </div>
+        `).join('');
+      }
+
+      // Render Diary
+      const diaryContainer = document.getElementById('diaryContainer');
+      if (achievedList.length === 0) {
+        diaryContainer.innerHTML = '<div class="bg-white rounded-3xl p-8 text-center border border-[#EFE7DF] text-xs text-[#8A7F76]">Belum ada kenangan tercapai. Tandai salah satu wishlist sebagai tercapai dan upload foto/videonya!</div>';
+      } else {
+        diaryContainer.innerHTML = achievedList.map(w => {
+          const mediaCount = (w.media && w.media.items) ? w.media.items.length : 0;
+          const isSingle = w.media && w.media.layout === 'single';
+          return `
+            <div class="polaroid-card space-y-3">
+              <!-- TOP CONTROLS: KOLASE / SINGLE TOGGLE + EDIT MEDIA -->
+              <div class="flex items-center justify-between gap-2">
+                ${mediaCount > 1 ? `
+                  <div class="inline-flex bg-[#F4EFE8] p-0.5 rounded-lg text-[10px] font-semibold">
+                    <button onclick="toggleCardLayout('${w.id}', 'collage')" class="px-2.5 py-1 rounded-md ${!isSingle ? 'bg-white text-[#2D2A26] shadow-xs' : 'text-[#8A7F76]'}">Kolase</button>
+                    <button onclick="toggleCardLayout('${w.id}', 'single')" class="px-2.5 py-1 rounded-md ${isSingle ? 'bg-white text-[#2D2A26] shadow-xs' : 'text-[#8A7F76]'}">Single</button>
+                  </div>
+                ` : `<span class="text-[10px] text-[#9A8F86] font-medium">${mediaCount} media</span>`}
+                <button onclick="openAchieveModal('${w.id}')" class="pressable inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#FAF7F2] border border-[#EAE1D7] text-[10px] font-semibold text-[#6B625B]">
+                  <i data-lucide="plus" class="w-3 h-3"></i>
+                  Edit / + Media
+                </button>
+              </div>
+
+              ${renderDiaryMedia(w)}
+
+              <div class="px-1 space-y-1.5">
+                <div class="flex items-center justify-between text-[11px] text-[#8A7F76]">
+                  <span>${escapeHtml(w.completedAt || '')}</span>
+                  ${w.mood ? `<span class="px-2 py-0.5 rounded-full bg-[#FFF3EC] text-[#D96B52] font-medium">${escapeHtml(w.mood)}</span>` : ''}
+                </div>
+                <h3 class="font-serif-display text-lg font-bold text-[#2D2A26]">${escapeHtml(w.title)}</h3>
+                ${w.photoCaption ? `<p class="text-xs italic text-[#7D746D]">"${escapeHtml(w.photoCaption)}"</p>` : ''}
+                ${w.diaryEntry ? `<p class="text-xs text-[#4F4842] leading-relaxed">${escapeHtml(w.diaryEntry)}</p>` : ''}
+              </div>
+              <div class="border-t border-[#F2EAE1] pt-3 space-y-2">
+                ${(w.comments || []).map(c => `
+                  <div class="bg-[#FAF7F2] rounded-xl px-3 py-2 text-xs">
+                    <span class="font-semibold text-[#2D2A26]">${escapeHtml(c.author)}</span>
+                    <span class="text-[10px] text-[#9A8F86] ml-1">${escapeHtml(c.time || '')}</span>
+                    <p class="text-[#5C544D] mt-0.5">${escapeHtml(c.text)}</p>
+                  </div>
+                `).join('')}
+                <div class="flex gap-2 pt-1">
+                  <input id="commentInput_${w.id}" type="text" placeholder="Tulis komentar..."
+                    class="flex-1 px-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#EAE1D7] text-xs focus:outline-none focus:border-[#E76F51]" />
+                  <button onclick="addComment('${w.id}')" class="pressable px-3.5 py-2 rounded-xl bg-[#2D2A26] text-white text-xs font-semibold">Kirim</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      refreshIcons();
+    }
+
+    function bootApp() {
+      const loginEl = document.getElementById('loginScreen');
+      const mainEl = document.getElementById('mainApp');
+      if (!session) {
+        loginEl.classList.remove('hidden');
+        mainEl.classList.add('hidden');
+        refreshIcons();
+        return;
+      }
+      loginEl.classList.add('hidden');
+      mainEl.classList.remove('hidden');
+      wishes = loadLocalWishes();
+      render();
+      initCloud();
+    }
+
+    bootApp();
+  </script>
+</body>
+</html>
